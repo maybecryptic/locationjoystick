@@ -44,6 +44,7 @@ data class MapUiState(
     val enabledMapFeatures: Set<AppFeature> = AppFeature.DEFAULT_MAP_ENABLED,
     val cooldownState: CooldownState = CooldownState.Ready,
     val cooldownEndMs: Long = 0L,
+    val lastStopMs: Long = 0L,
     val favoriteCooldownStates: Map<String, CooldownState> = emptyMap(),
     val homeFavoriteId: String? = null,
     val hideTeleportFeatures: Boolean = false,

@@ -7,7 +7,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -44,6 +46,7 @@ import com.locationjoystick.core.designsystem.component.LjScaffold
 import com.locationjoystick.core.designsystem.component.LjSnackbarHost
 import com.locationjoystick.core.designsystem.component.NominatimSearchBar
 import com.locationjoystick.core.designsystem.component.TeleportStandingCooldown
+import com.locationjoystick.core.designsystem.component.TimeSinceStop
 import com.locationjoystick.core.location.rememberSpoofToggleState
 import com.locationjoystick.core.map.geojson.buildCirclePolygonGeoJson
 import com.locationjoystick.core.map.geojson.buildLineGeoJson
@@ -497,14 +500,20 @@ internal fun MapScreen(
                 )
             }
 
-            if (!showSearch.value && !uiState.hideTeleportFeatures && uiState.cooldownEndMs > 0L) {
-                TeleportStandingCooldown(
-                    endMs = uiState.cooldownEndMs,
+            val spoofIdle =
+                uiState.mockLocationState != MockLocationState.RUNNING && uiState.mockLocationState != MockLocationState.PAUSED
+            if (!showSearch.value && !uiState.hideTeleportFeatures) {
+                Column(
                     modifier =
                         Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = paddingValues.calculateTopPadding() + LjSpacing.sm),
-                )
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(LjSpacing.xs),
+                ) {
+                    if (spoofIdle) TimeSinceStop(stopMs = uiState.lastStopMs)
+                    if (uiState.cooldownEndMs > 0L) TeleportStandingCooldown(endMs = uiState.cooldownEndMs)
+                }
             }
 
             if (showSearch.value) {

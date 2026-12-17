@@ -125,6 +125,36 @@ fun TeleportStandingCooldown(
     }
 }
 
+/** Count-up since the last Stop, so the user sees how long ago they last spoofed. Draws nothing without a [stopMs]. */
+@Composable
+fun TimeSinceStop(
+    stopMs: Long,
+    modifier: Modifier = Modifier,
+) {
+    if (stopMs <= 0L || LocalHideCooldownHints.current) return
+    val now by produceState(System.currentTimeMillis(), stopMs) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1000L)
+        }
+    }
+    val elapsedSeconds = ((now - stopMs) / 1000L).coerceAtLeast(0L)
+    val getString = rememberCooldownStringLookup()
+    val label = getString(R.string.cooldown_since_stop_label, arrayOf(cooldownDurationLabel(elapsedSeconds, getString)))
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.tabular(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = LjSpacing.smMd, vertical = LjSpacing.xs),
+        )
+    }
+}
+
 fun formatDistance(
     meters: Double,
     getString: StringLookup,

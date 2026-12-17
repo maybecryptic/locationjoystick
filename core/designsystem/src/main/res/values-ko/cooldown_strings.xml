@@ -10,4 +10,5 @@
     <string name="cooldown_badge_distance_away">"%1$s 거리"</string>
     <string name="cooldown_badge_no_wait">"대기 불필요"</string>
     <string name="cooldown_standing_label">"순간이동 대기: %1$s · %2$s까지"</string>
+    <string name="cooldown_since_stop_label">"마지막 스푸핑 후: %1$s"</string>
 </resources>

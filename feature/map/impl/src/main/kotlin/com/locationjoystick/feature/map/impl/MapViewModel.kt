@@ -103,6 +103,7 @@ class MapViewModel
             observeSharedState()
             observeCooldownForPendingTap()
             observeCooldownEnd()
+            observeLastStopTime()
             observeDeepLinkCoords()
             observeGpxOpen()
             observeMapFabFeatures()
@@ -206,6 +207,12 @@ class MapViewModel
         private fun observeCooldownEnd() {
             viewModelScope.launch {
                 settingsRepository.getLastCooldownEndTime().collect { end -> _uiState.update { it.copy(cooldownEndMs = end) } }
+            }
+        }
+
+        private fun observeLastStopTime() {
+            viewModelScope.launch {
+                settingsRepository.getLastStopTime().collect { stop -> _uiState.update { it.copy(lastStopMs = stop) } }
             }
         }
 
