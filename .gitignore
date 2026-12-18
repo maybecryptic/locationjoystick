@@ -3,7 +3,6 @@
 .gradle/
 local.properties
 .idea/
-*.keystore
 *.jks
 build/
 captures/

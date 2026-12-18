@@ -45,6 +45,20 @@ class LjApplicationConventionPlugin : Plugin<Project> {
                     }
                 }
 
+                // GitHub runners generate a fresh random debug key each run, so builds could not update each other.
+                // A fixed key keeps every CI debug APK installable over the previous one.
+                val ciDebugKeystore = rootProject.file("ci-debug.keystore")
+                if (ciDebugKeystore.exists()) {
+                    signingConfigs {
+                        getByName("debug") {
+                            storeFile = ciDebugKeystore
+                            storePassword = "android"
+                            keyAlias = "androiddebugkey"
+                            keyPassword = "android"
+                        }
+                    }
+                }
+
                 defaultConfig {
                     minSdk = 28
                     targetSdk = 37
