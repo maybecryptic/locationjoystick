@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,13 +41,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.locationjoystick.core.common.constants.AppConstants
+import com.locationjoystick.core.data.CooldownState
 import com.locationjoystick.core.designsystem.LjSpacing
+import com.locationjoystick.core.designsystem.component.CooldownAdvisoryBadge
+import com.locationjoystick.core.designsystem.component.LjAlertDialog
 import com.locationjoystick.core.designsystem.component.LjOverlayPill
 import com.locationjoystick.core.designsystem.component.LjScaffold
 import com.locationjoystick.core.designsystem.component.LjSnackbarHost
+import com.locationjoystick.core.designsystem.component.LjTextButton
 import com.locationjoystick.core.designsystem.component.NominatimSearchBar
 import com.locationjoystick.core.designsystem.component.TeleportStandingCooldown
 import com.locationjoystick.core.designsystem.component.TimeSinceStop
+import com.locationjoystick.core.designsystem.component.cooldownAdvisoryLabel
+import com.locationjoystick.core.designsystem.component.rememberCooldownStringLookup
 import com.locationjoystick.core.location.rememberSpoofToggleState
 import com.locationjoystick.core.map.geojson.buildCirclePolygonGeoJson
 import com.locationjoystick.core.map.geojson.buildLineGeoJson
@@ -597,6 +604,29 @@ internal fun MapScreen(
             onAction = onAction,
             hideTeleportFeatures = uiState.hideTeleportFeatures,
             isRoadRouteFetchInFlight = uiState.isRoadRouteFetchInFlight,
+        )
+    }
+
+    val idleSpoof =
+        uiState.mockLocationState != MockLocationState.RUNNING && uiState.mockLocationState != MockLocationState.PAUSED
+    LaunchedEffect(idleSpoof) { if (!idleSpoof) onAction(MapAction.DismissIdleCooldown) }
+    if (idleSpoof && uiState.idleTapTarget != null) {
+        val cooling = uiState.idleTapCooldown as? CooldownState.Cooling
+        val lookup = rememberCooldownStringLookup()
+        LjAlertDialog(
+            onDismissRequest = { onAction(MapAction.DismissIdleCooldown) },
+            title = { Text(stringResource(R.string.map_sheet_move_to_this_location)) },
+            text = {
+                CooldownAdvisoryBadge(
+                    cooling?.let { cooldownAdvisoryLabel(it.remainingSeconds, it.distanceMeters, lookup) }
+                        ?: stringResource(R.string.map_sheet_no_wait_needed),
+                )
+            },
+            confirmButton = {
+                LjTextButton(onClick = { onAction(MapAction.DismissIdleCooldown) }) {
+                    Text(stringResource(R.string.map_sheet_close))
+                }
+            },
         )
     }
 
