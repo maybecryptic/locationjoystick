@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,17 +42,14 @@ import androidx.navigation.compose.composable
 import com.locationjoystick.core.common.constants.AppConstants
 import com.locationjoystick.core.data.CooldownState
 import com.locationjoystick.core.designsystem.LjSpacing
-import com.locationjoystick.core.designsystem.component.CooldownAdvisoryBadge
-import com.locationjoystick.core.designsystem.component.LjAlertDialog
+import com.locationjoystick.core.designsystem.LocalHideCooldownHints
 import com.locationjoystick.core.designsystem.component.LjOverlayPill
 import com.locationjoystick.core.designsystem.component.LjScaffold
 import com.locationjoystick.core.designsystem.component.LjSnackbarHost
-import com.locationjoystick.core.designsystem.component.LjTextButton
+import com.locationjoystick.core.designsystem.component.NewLocationWait
 import com.locationjoystick.core.designsystem.component.NominatimSearchBar
+import com.locationjoystick.core.designsystem.component.SpoofStatusBubble
 import com.locationjoystick.core.designsystem.component.TeleportStandingCooldown
-import com.locationjoystick.core.designsystem.component.TimeSinceStop
-import com.locationjoystick.core.designsystem.component.cooldownAdvisoryLabel
-import com.locationjoystick.core.designsystem.component.rememberCooldownStringLookup
 import com.locationjoystick.core.location.rememberSpoofToggleState
 import com.locationjoystick.core.map.geojson.buildCirclePolygonGeoJson
 import com.locationjoystick.core.map.geojson.buildLineGeoJson
@@ -471,12 +467,25 @@ internal fun MapScreen(
                 )
             }
 
+            val showStatusBubble =
+                !showSearch.value &&
+                    !uiState.hideTeleportFeatures &&
+                    !LocalHideCooldownHints.current &&
+                    uiState.lastStopMs > 0L &&
+                    uiState.mockLocationState != MockLocationState.RUNNING &&
+                    uiState.mockLocationState != MockLocationState.PAUSED
+
             MapAttribution(
                 tileSource = tileSource,
                 modifier = Modifier.align(Alignment.BottomStart).padding(LjSpacing.xs),
             )
 
-            if (uiState.walkTarget == null && !uiState.isRouteReplay && !uiState.isRoaming && uiState.showMapHint) {
+            if (uiState.walkTarget == null &&
+                !uiState.isRouteReplay &&
+                !uiState.isRoaming &&
+                uiState.showMapHint &&
+                !showStatusBubble
+            ) {
                 LjOverlayPill(
                     text =
                         stringResource(
@@ -507,20 +516,29 @@ internal fun MapScreen(
                 )
             }
 
-            val spoofIdle =
-                uiState.mockLocationState != MockLocationState.RUNNING && uiState.mockLocationState != MockLocationState.PAUSED
-            if (!showSearch.value && !uiState.hideTeleportFeatures) {
-                Column(
+            if (!showSearch.value && !uiState.hideTeleportFeatures && uiState.cooldownEndMs > 0L) {
+                TeleportStandingCooldown(
+                    endMs = uiState.cooldownEndMs,
                     modifier =
                         Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = paddingValues.calculateTopPadding() + LjSpacing.sm),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(LjSpacing.xs),
-                ) {
-                    if (spoofIdle) TimeSinceStop(stopMs = uiState.lastStopMs)
-                    if (uiState.cooldownEndMs > 0L) TeleportStandingCooldown(endMs = uiState.cooldownEndMs)
-                }
+                )
+            }
+
+            if (showStatusBubble) {
+                SpoofStatusBubble(
+                    stopMs = uiState.lastStopMs,
+                    showNewLocation = uiState.idleTapTarget != null,
+                    newLocationWait =
+                        (uiState.idleTapCooldown as? CooldownState.Cooling)?.let {
+                            NewLocationWait(it.remainingSeconds, it.totalSeconds, it.distanceMeters)
+                        },
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = LjSpacing.smMd, start = LjSpacing.md, end = LjSpacing.md),
+                )
             }
 
             if (showSearch.value) {
@@ -610,25 +628,6 @@ internal fun MapScreen(
     val idleSpoof =
         uiState.mockLocationState != MockLocationState.RUNNING && uiState.mockLocationState != MockLocationState.PAUSED
     LaunchedEffect(idleSpoof) { if (!idleSpoof) onAction(MapAction.DismissIdleCooldown) }
-    if (idleSpoof && uiState.idleTapTarget != null) {
-        val cooling = uiState.idleTapCooldown as? CooldownState.Cooling
-        val lookup = rememberCooldownStringLookup()
-        LjAlertDialog(
-            onDismissRequest = { onAction(MapAction.DismissIdleCooldown) },
-            title = { Text(stringResource(R.string.map_sheet_move_to_this_location)) },
-            text = {
-                CooldownAdvisoryBadge(
-                    cooling?.let { cooldownAdvisoryLabel(it.remainingSeconds, it.distanceMeters, lookup) }
-                        ?: stringResource(R.string.map_sheet_no_wait_needed),
-                )
-            },
-            confirmButton = {
-                LjTextButton(onClick = { onAction(MapAction.DismissIdleCooldown) }) {
-                    Text(stringResource(R.string.map_sheet_close))
-                }
-            },
-        )
-    }
 
     val roamingDraft = uiState.roamingDraft
     if (uiState.showRoamingSheet && !uiState.isRoamingSheetMinimized && roamingDraft != null) {

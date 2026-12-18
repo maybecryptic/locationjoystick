@@ -1,6 +1,9 @@
 package com.locationjoystick.core.designsystem.component
 
 import android.text.format.DateFormat
+import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -9,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -125,10 +129,24 @@ fun TeleportStandingCooldown(
     }
 }
 
-/** Count-up since the last Stop, so the user sees how long ago they last spoofed. Draws nothing without a [stopMs]. */
+/** Wait for a tapped location while spoofing is stopped: remaining seconds, the full wait, and the distance to it. */
+data class NewLocationWait(
+    val remainingSeconds: Long,
+    val totalSeconds: Long,
+    val distanceMeters: Double,
+)
+
+/**
+ * One bubble for the idle state: when the last spoof stopped and how long ago, plus, once a new location
+ * is tapped, its distance, full wait and time left. Draws nothing without a [stopMs].
+ *
+ * @param newLocationWait null with [showNewLocation] set means no wait is needed.
+ */
 @Composable
-fun TimeSinceStop(
+fun SpoofStatusBubble(
     stopMs: Long,
+    showNewLocation: Boolean,
+    newLocationWait: NewLocationWait?,
     modifier: Modifier = Modifier,
 ) {
     if (stopMs <= 0L || LocalHideCooldownHints.current) return
@@ -138,20 +156,61 @@ fun TimeSinceStop(
             delay(1000L)
         }
     }
-    val elapsedSeconds = ((now - stopMs) / 1000L).coerceAtLeast(0L)
+    val context = LocalContext.current
     val getString = rememberCooldownStringLookup()
-    val label = getString(R.string.cooldown_since_stop_label, arrayOf(cooldownDurationLabel(elapsedSeconds, getString)))
+    val stopText =
+        remember(stopMs) {
+            val flags =
+                if (DateUtils.isToday(stopMs)) {
+                    DateUtils.FORMAT_SHOW_TIME
+                } else {
+                    DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
+                }
+            DateUtils.formatDateTime(context, stopMs, flags)
+        }
+    val elapsedSeconds = ((now - stopMs) / 1000L).coerceAtLeast(0L)
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall.tabular(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(
             modifier = Modifier.padding(horizontal = LjSpacing.smMd, vertical = LjSpacing.xs),
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(LjSpacing.xs),
+        ) {
+            Text(
+                text = getString(R.string.cooldown_last_spoofed_label, arrayOf(stopText, cooldownDurationLabel(elapsedSeconds, getString))),
+                style = MaterialTheme.typography.bodySmall.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (showNewLocation) {
+                // Fixed per target, so the clock time does not wobble as the countdown ticks.
+                val readyText =
+                    remember(newLocationWait?.totalSeconds, newLocationWait?.distanceMeters) {
+                        val remaining = newLocationWait?.remainingSeconds ?: 0L
+                        DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + remaining * 1000L))
+                    }
+                val text =
+                    if (newLocationWait != null) {
+                        getString(
+                            R.string.cooldown_new_location_label,
+                            arrayOf(
+                                formatDistance(newLocationWait.distanceMeters, getString),
+                                readyText,
+                                cooldownDurationLabel(newLocationWait.remainingSeconds, getString),
+                            ),
+                        )
+                    } else {
+                        getString(R.string.cooldown_new_location_ready, emptyArray())
+                    }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
     }
 }
 
