@@ -5,7 +5,6 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.locationjoystick.core.common.constants.AppConstants
 import com.locationjoystick.core.designsystem.LjSpacing
@@ -131,7 +129,7 @@ fun TeleportStandingCooldown(
     }
 }
 
-/** Wait for a tapped location while spoofing is stopped: remaining and minimum seconds, and the distance to it. */
+/** Wait for a tapped location while spoofing is stopped: remaining seconds, the full wait, and the distance to it. */
 data class NewLocationWait(
     val remainingSeconds: Long,
     val totalSeconds: Long,
@@ -139,9 +137,8 @@ data class NewLocationWait(
 )
 
 /**
- * One fixed-width bubble for the idle state: when the last spoof stopped and how long ago, then, once a new
- * location is tapped, its distance and minimum wait plus when the next spoof is allowed and the countdown.
- * Draws nothing without a [stopMs].
+ * One bubble for the idle state: when the last spoof stopped and how long ago, plus, once a new location
+ * is tapped, its distance, full wait and time left. Draws nothing without a [stopMs].
  *
  * @param newLocationWait null with [showNewLocation] set means no wait is needed.
  */
@@ -153,12 +150,10 @@ fun SpoofStatusBubble(
     modifier: Modifier = Modifier,
 ) {
     if (stopMs <= 0L || LocalHideCooldownHints.current) return
-    // One shared clock ticking on whole wall-clock seconds, so every timer changes in the same frame.
-    val nowSec by produceState(System.currentTimeMillis() / 1000L) {
+    val now by produceState(System.currentTimeMillis(), stopMs) {
         while (true) {
-            val ms = System.currentTimeMillis()
-            value = ms / 1000L
-            delay(1000L - ms % 1000L + 2L)
+            value = System.currentTimeMillis()
+            delay(1000L)
         }
     }
     val context = LocalContext.current
@@ -173,68 +168,51 @@ fun SpoofStatusBubble(
                 }
             DateUtils.formatDateTime(context, stopMs, flags)
         }
-    // Fixed per target, so the clock time and countdown do not wobble as the wait ticks down.
-    val readyAtMs =
-        remember(newLocationWait?.totalSeconds, newLocationWait?.distanceMeters) {
-            newLocationWait?.let { System.currentTimeMillis() + it.remainingSeconds * 1000L }
-        }
-    val elapsedSeconds = (nowSec - stopMs / 1000L).coerceAtLeast(0L)
-    val textStyle = MaterialTheme.typography.bodySmall.tabular()
+    val elapsedSeconds = ((now - stopMs) / 1000L).coerceAtLeast(0L)
     Surface(
-        modifier = modifier.widthIn(min = BUBBLE_MIN_WIDTH),
+        modifier = modifier,
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = LjSpacing.smMd, vertical = LjSpacing.xs),
-            horizontalAlignment = Alignment.Start,
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(LjSpacing.xs),
         ) {
             Text(
                 text = getString(R.string.cooldown_last_spoofed_label, arrayOf(stopText, cooldownDurationLabel(elapsedSeconds, getString))),
-                style = textStyle,
+                style = MaterialTheme.typography.bodySmall.tabular(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (showNewLocation) {
-                if (newLocationWait != null && readyAtMs != null) {
-                    val remainingSeconds = (readyAtMs / 1000L - nowSec).coerceAtLeast(0L)
-                    Text(
-                        text =
-                            getString(
-                                R.string.cooldown_new_location_label,
-                                arrayOf(
-                                    formatDistance(newLocationWait.distanceMeters, getString),
-                                    cooldownDurationLabel(newLocationWait.totalSeconds, getString),
-                                ),
+                // Fixed per target, so the clock time does not wobble as the countdown ticks.
+                val readyText =
+                    remember(newLocationWait?.totalSeconds, newLocationWait?.distanceMeters) {
+                        val remaining = newLocationWait?.remainingSeconds ?: 0L
+                        DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + remaining * 1000L))
+                    }
+                val text =
+                    if (newLocationWait != null) {
+                        getString(
+                            R.string.cooldown_new_location_label,
+                            arrayOf(
+                                formatDistance(newLocationWait.distanceMeters, getString),
+                                readyText,
+                                cooldownDurationLabel(newLocationWait.remainingSeconds, getString),
                             ),
-                        style = textStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text =
-                            getString(
-                                R.string.cooldown_next_spoof_label,
-                                arrayOf(
-                                    DateFormat.getTimeFormat(context).format(Date(readyAtMs)),
-                                    cooldownDurationLabel(remainingSeconds, getString),
-                                ),
-                            ),
-                        style = textStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                } else {
-                    Text(
-                        text = getString(R.string.cooldown_new_location_ready, emptyArray()),
-                        style = textStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+                        )
+                    } else {
+                        getString(R.string.cooldown_new_location_ready, emptyArray())
+                    }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
 }
-
-private val BUBBLE_MIN_WIDTH = 300.dp
 
 fun formatDistance(
     meters: Double,

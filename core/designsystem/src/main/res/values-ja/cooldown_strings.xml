@@ -11,7 +11,6 @@
     <string name="cooldown_badge_no_wait">"待機は不要です"</string>
     <string name="cooldown_standing_label">"テレポートの待機: %1$s · %2$s まで"</string>
     <string name="cooldown_last_spoofed_label">"前回のスプーフィング: %1$s | %2$s前"</string>
-    <string name="cooldown_new_location_label">"新しい場所: %1$s • 最短待機 %2$s"</string>
-    <string name="cooldown_next_spoof_label">"次のスプーフィング: %1$s | %2$s"</string>
+    <string name="cooldown_new_location_label">"新しい場所: %1$s • %2$s | 残り %3$s"</string>
     <string name="cooldown_new_location_ready">"新しい場所: 待機不要"</string>
 </resources>

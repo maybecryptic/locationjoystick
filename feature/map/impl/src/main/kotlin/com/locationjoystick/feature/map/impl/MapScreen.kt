@@ -480,7 +480,12 @@ internal fun MapScreen(
                 modifier = Modifier.align(Alignment.BottomStart).padding(LjSpacing.xs),
             )
 
-            if (uiState.walkTarget == null && !uiState.isRouteReplay && !uiState.isRoaming && uiState.showMapHint) {
+            if (uiState.walkTarget == null &&
+                !uiState.isRouteReplay &&
+                !uiState.isRoaming &&
+                uiState.showMapHint &&
+                !showStatusBubble
+            ) {
                 LjOverlayPill(
                     text =
                         stringResource(
@@ -511,28 +516,29 @@ internal fun MapScreen(
                 )
             }
 
-            val showStandingCooldown = !showSearch.value && !uiState.hideTeleportFeatures && uiState.cooldownEndMs > 0L
-            if (showStatusBubble || showStandingCooldown) {
-                Column(
+            if (!showSearch.value && !uiState.hideTeleportFeatures && uiState.cooldownEndMs > 0L) {
+                TeleportStandingCooldown(
+                    endMs = uiState.cooldownEndMs,
                     modifier =
                         Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = paddingValues.calculateTopPadding() + LjSpacing.sm),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(LjSpacing.xs),
-                ) {
-                    if (showStatusBubble) {
-                        SpoofStatusBubble(
-                            stopMs = uiState.lastStopMs,
-                            showNewLocation = uiState.idleTapTarget != null,
-                            newLocationWait =
-                                (uiState.idleTapCooldown as? CooldownState.Cooling)?.let {
-                                    NewLocationWait(it.remainingSeconds, it.totalSeconds, it.distanceMeters)
-                                },
-                        )
-                    }
-                    if (showStandingCooldown) TeleportStandingCooldown(endMs = uiState.cooldownEndMs)
-                }
+                )
+            }
+
+            if (showStatusBubble) {
+                SpoofStatusBubble(
+                    stopMs = uiState.lastStopMs,
+                    showNewLocation = uiState.idleTapTarget != null,
+                    newLocationWait =
+                        (uiState.idleTapCooldown as? CooldownState.Cooling)?.let {
+                            NewLocationWait(it.remainingSeconds, it.totalSeconds, it.distanceMeters)
+                        },
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = LjSpacing.smMd, start = LjSpacing.md, end = LjSpacing.md),
+                )
             }
 
             if (showSearch.value) {
