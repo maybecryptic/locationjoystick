@@ -11,6 +11,7 @@
     <string name="cooldown_badge_no_wait">"No hace falta esperar"</string>
     <string name="cooldown_standing_label">"Espera de teletransporte: %1$s · hasta %2$s"</string>
     <string name="cooldown_last_spoofed_label">"Último spoof: %1$s | hace %2$s"</string>
-    <string name="cooldown_new_location_label">"Nueva ubicación: %1$s • %2$s | %3$s restante"</string>
+    <string name="cooldown_new_location_label">"Nueva ubicación: %1$s • espera mínima %2$s"</string>
+    <string name="cooldown_next_spoof_label">"Próximo spoof: %1$s | %2$s"</string>
     <string name="cooldown_new_location_ready">"Nueva ubicación: sin espera"</string>
 </resources>
