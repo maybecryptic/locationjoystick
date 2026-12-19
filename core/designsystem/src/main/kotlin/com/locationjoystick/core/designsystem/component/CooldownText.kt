@@ -2,10 +2,13 @@ package com.locationjoystick.core.designsystem.component
 
 import android.text.format.DateFormat
 import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,6 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.locationjoystick.core.common.constants.AppConstants
@@ -179,60 +187,97 @@ fun SpoofStatusBubble(
             newLocationWait?.let { System.currentTimeMillis() + it.remainingSeconds * 1000L }
         }
     val elapsedSeconds = (nowSec - stopMs / 1000L).coerceAtLeast(0L)
-    val textStyle = MaterialTheme.typography.bodySmall.tabular()
+    val colors = MaterialTheme.colorScheme
+    val valueStyle = SpanStyle(fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+    val countdownStyle = SpanStyle(fontWeight = FontWeight.Bold, color = colors.primary)
+    val smallStyle = MaterialTheme.typography.bodySmall.tabular()
+    val countdownTextStyle = MaterialTheme.typography.bodyMedium.tabular()
     Surface(
         modifier = modifier.widthIn(min = BUBBLE_MIN_WIDTH),
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surface.copy(alpha = 0.95f),
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = LjSpacing.smMd, vertical = LjSpacing.xs),
-            horizontalAlignment = Alignment.Start,
+            modifier = Modifier.padding(horizontal = LjSpacing.md, vertical = LjSpacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(LjSpacing.xs),
         ) {
+            val elapsedLabel = cooldownDurationLabel(elapsedSeconds, getString)
             Text(
-                text = getString(R.string.cooldown_last_spoofed_label, arrayOf(stopText, cooldownDurationLabel(elapsedSeconds, getString))),
-                style = textStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text =
+                    emphasize(
+                        getString(R.string.cooldown_last_spoofed_label, arrayOf(stopText, elapsedLabel)),
+                        elapsedLabel,
+                        valueStyle,
+                    ),
+                style = smallStyle,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
             if (showNewLocation) {
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f))
                 if (newLocationWait != null && readyAtMs != null) {
                     val remainingSeconds = (readyAtMs / 1000L - nowSec).coerceAtLeast(0L)
+                    val minimumLabel = cooldownDurationLabel(newLocationWait.totalSeconds, getString)
                     Text(
                         text =
-                            getString(
-                                R.string.cooldown_new_location_label,
-                                arrayOf(
-                                    formatDistance(newLocationWait.distanceMeters, getString),
-                                    cooldownDurationLabel(newLocationWait.totalSeconds, getString),
+                            emphasize(
+                                getString(
+                                    R.string.cooldown_new_location_label,
+                                    arrayOf(formatDistance(newLocationWait.distanceMeters, getString), minimumLabel),
                                 ),
+                                minimumLabel,
+                                valueStyle,
                             ),
-                        style = textStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = smallStyle,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
+                    val countdownLabel = cooldownDurationLabel(remainingSeconds, getString)
                     Text(
                         text =
-                            getString(
-                                R.string.cooldown_next_spoof_label,
-                                arrayOf(
-                                    DateFormat.getTimeFormat(context).format(Date(readyAtMs)),
-                                    cooldownDurationLabel(remainingSeconds, getString),
+                            emphasize(
+                                getString(
+                                    R.string.cooldown_next_spoof_label,
+                                    arrayOf(DateFormat.getTimeFormat(context).format(Date(readyAtMs)), countdownLabel),
                                 ),
+                                countdownLabel,
+                                countdownStyle,
                             ),
-                        style = textStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = countdownTextStyle,
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     Text(
                         text = getString(R.string.cooldown_new_location_ready, emptyArray()),
-                        style = textStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = countdownTextStyle,
+                        color = colors.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
         }
     }
 }
+
+/** Styles the last occurrence of [part] (the live value) inside [text]. */
+private fun emphasize(
+    text: String,
+    part: String,
+    style: SpanStyle,
+): AnnotatedString =
+    buildAnnotatedString {
+        append(text)
+        val start = text.lastIndexOf(part)
+        if (start >= 0) addStyle(style, start, start + part.length)
+    }
 
 private val BUBBLE_MIN_WIDTH = 300.dp
 
