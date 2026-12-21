@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
@@ -511,24 +512,33 @@ internal fun MapScreen(
                 )
             }
 
-            val showStandingCooldown = !showSearch.value && !uiState.hideTeleportFeatures && uiState.cooldownEndMs > 0L
+            val showStandingCooldown =
+                !showSearch.value && !showStatusBubble && !uiState.hideTeleportFeatures && uiState.cooldownEndMs > 0L
             if (showStatusBubble || showStandingCooldown) {
                 Column(
                     modifier =
                         Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = paddingValues.calculateTopPadding() + LjSpacing.sm),
+                            .fillMaxWidth()
+                            .padding(
+                                top = paddingValues.calculateTopPadding() + LjSpacing.sm,
+                                start = LjSpacing.sm,
+                                end = LjSpacing.sm,
+                            ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(LjSpacing.xs),
                 ) {
                     if (showStatusBubble) {
                         SpoofStatusBubble(
+                            modifier = Modifier.fillMaxWidth(),
                             stopMs = uiState.lastStopMs,
                             showNewLocation = uiState.idleTapTarget != null,
                             newLocationWait =
                                 (uiState.idleTapCooldown as? CooldownState.Cooling)?.let {
                                     NewLocationWait(it.remainingSeconds, it.totalSeconds, it.distanceMeters)
                                 },
+                            savedCooldownEndMs = uiState.cooldownEndMs,
+                            savedMinimumSeconds = ((uiState.cooldownEndMs - uiState.lastTeleportMs) / 1000L).coerceAtLeast(0L),
                         )
                     }
                     if (showStandingCooldown) TeleportStandingCooldown(endMs = uiState.cooldownEndMs)

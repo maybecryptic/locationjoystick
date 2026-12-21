@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -147,17 +146,21 @@ data class NewLocationWait(
 )
 
 /**
- * One fixed-width bubble for the idle state: when the last spoof stopped and how long ago, then, once a new
+ * One full-width bubble for the idle state: when the last spoof stopped and how long ago, then, once a new
  * location is tapped, its distance and minimum wait plus when the next spoof is allowed and the countdown.
  * Draws nothing without a [stopMs].
  *
  * @param newLocationWait null with [showNewLocation] set means no wait is needed.
+ * @param savedCooldownEndMs end of the cooldown still running for the last saved location; shown until it passes
+ * when no new location is tapped.
  */
 @Composable
 fun SpoofStatusBubble(
     stopMs: Long,
     showNewLocation: Boolean,
     newLocationWait: NewLocationWait?,
+    savedCooldownEndMs: Long,
+    savedMinimumSeconds: Long,
     modifier: Modifier = Modifier,
 ) {
     if (stopMs <= 0L || LocalHideCooldownHints.current) return
@@ -193,9 +196,9 @@ fun SpoofStatusBubble(
     val smallStyle = MaterialTheme.typography.bodySmall.tabular()
     val countdownTextStyle = MaterialTheme.typography.bodyMedium.tabular()
     Surface(
-        modifier = modifier.widthIn(min = BUBBLE_MIN_WIDTH),
+        modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = colors.surface.copy(alpha = 0.95f),
+        color = colors.surface.copy(alpha = 0.8f),
         shadowElevation = 4.dp,
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
@@ -262,6 +265,37 @@ fun SpoofStatusBubble(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            } else if (savedCooldownEndMs / 1000L > nowSec) {
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f))
+                val minimumLabel = cooldownDurationLabel(savedMinimumSeconds, getString)
+                Text(
+                    text =
+                        emphasize(
+                            getString(R.string.cooldown_saved_location_label, arrayOf(minimumLabel)),
+                            minimumLabel,
+                            valueStyle,
+                        ),
+                    style = smallStyle,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val countdownLabel = cooldownDurationLabel(savedCooldownEndMs / 1000L - nowSec, getString)
+                Text(
+                    text =
+                        emphasize(
+                            getString(
+                                R.string.cooldown_next_spoof_label,
+                                arrayOf(DateFormat.getTimeFormat(context).format(Date(savedCooldownEndMs)), countdownLabel),
+                            ),
+                            countdownLabel,
+                            countdownStyle,
+                        ),
+                    style = countdownTextStyle,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -278,8 +312,6 @@ private fun emphasize(
         val start = text.lastIndexOf(part)
         if (start >= 0) addStyle(style, start, start + part.length)
     }
-
-private val BUBBLE_MIN_WIDTH = 300.dp
 
 fun formatDistance(
     meters: Double,

@@ -104,6 +104,7 @@ class MapViewModel
             observeCooldownForPendingTap()
             observeCooldownEnd()
             observeLastStopTime()
+            observeLastTeleportTime()
             observeIdleTapCooldown()
             observeDeepLinkCoords()
             observeGpxOpen()
@@ -214,6 +215,12 @@ class MapViewModel
         private fun observeLastStopTime() {
             viewModelScope.launch {
                 settingsRepository.getLastStopTime().collect { stop -> _uiState.update { it.copy(lastStopMs = stop) } }
+            }
+        }
+
+        private fun observeLastTeleportTime() {
+            viewModelScope.launch {
+                settingsRepository.getLastTeleportTime().collect { t -> _uiState.update { it.copy(lastTeleportMs = t) } }
             }
         }
 

@@ -14,4 +14,5 @@
     <string name="cooldown_new_location_label">"新しい場所: %1$s • 最短待機 %2$s"</string>
     <string name="cooldown_next_spoof_label">"次のスプーフィング: %1$s | %2$s"</string>
     <string name="cooldown_new_location_ready">"新しい場所: 待機不要"</string>
+    <string name="cooldown_saved_location_label">"保存した場所 • 最短待機 %1$s"</string>
 </resources>

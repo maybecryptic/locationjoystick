@@ -45,6 +45,7 @@ data class MapUiState(
     val cooldownState: CooldownState = CooldownState.Ready,
     val cooldownEndMs: Long = 0L,
     val lastStopMs: Long = 0L,
+    val lastTeleportMs: Long = 0L,
     val idleTapTarget: LatLng? = null,
     val idleTapCooldown: CooldownState = CooldownState.Ready,
     val favoriteCooldownStates: Map<String, CooldownState> = emptyMap(),

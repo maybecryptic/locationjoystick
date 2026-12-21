@@ -14,4 +14,5 @@
     <string name="cooldown_new_location_label">"新位置：%1$s • 最短等待 %2$s"</string>
     <string name="cooldown_next_spoof_label">"下次模擬：%1$s | %2$s"</string>
     <string name="cooldown_new_location_ready">"新位置：無需等待"</string>
+    <string name="cooldown_saved_location_label">"已儲存位置 • 最短等待 %1$s"</string>
 </resources>

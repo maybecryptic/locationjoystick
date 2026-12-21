@@ -14,4 +14,5 @@
     <string name="cooldown_new_location_label">"Nueva ubicación: %1$s • espera mínima %2$s"</string>
     <string name="cooldown_next_spoof_label">"Próximo spoof: %1$s | %2$s"</string>
     <string name="cooldown_new_location_ready">"Nueva ubicación: sin espera"</string>
+    <string name="cooldown_saved_location_label">"Ubicación guardada • espera mínima %1$s"</string>
 </resources>
