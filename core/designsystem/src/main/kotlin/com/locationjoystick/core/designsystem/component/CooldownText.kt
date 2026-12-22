@@ -1,8 +1,8 @@
 package com.locationjoystick.core.designsystem.component
 
+import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +24,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.locationjoystick.core.common.constants.AppConstants
 import com.locationjoystick.core.designsystem.LjSpacing
@@ -199,8 +198,6 @@ fun SpoofStatusBubble(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
         color = colors.surface.copy(alpha = 0.8f),
-        shadowElevation = 4.dp,
-        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = LjSpacing.md, vertical = LjSpacing.sm),
@@ -246,7 +243,7 @@ fun SpoofStatusBubble(
                             emphasize(
                                 getString(
                                     R.string.cooldown_next_spoof_label,
-                                    arrayOf(DateFormat.getTimeFormat(context).format(Date(readyAtMs)), countdownLabel),
+                                    arrayOf(approxClock(context, readyAtMs), countdownLabel),
                                 ),
                                 countdownLabel,
                                 countdownStyle,
@@ -286,7 +283,7 @@ fun SpoofStatusBubble(
                         emphasize(
                             getString(
                                 R.string.cooldown_next_spoof_label,
-                                arrayOf(DateFormat.getTimeFormat(context).format(Date(savedCooldownEndMs)), countdownLabel),
+                                arrayOf(approxClock(context, savedCooldownEndMs), countdownLabel),
                             ),
                             countdownLabel,
                             countdownStyle,
@@ -300,6 +297,12 @@ fun SpoofStatusBubble(
         }
     }
 }
+
+/** Clock time rounded up to the next whole minute and marked with "~", since the exact second is not guaranteed. */
+private fun approxClock(
+    context: Context,
+    ms: Long,
+): String = "~" + DateFormat.getTimeFormat(context).format(Date((ms + 59_999L) / 60_000L * 60_000L))
 
 /** Styles the last occurrence of [part] (the live value) inside [text]. */
 private fun emphasize(
